@@ -1,3 +1,4 @@
+import * as Collapsible from "@radix-ui/react-collapsible";
 import { useEffect, useState } from "react";
 import { projects, more, earlier, experience, education, skills, links } from "./data.js";
 import portrait from "./assets/portrait.jpg";
@@ -24,34 +25,33 @@ const Ext = ({ href, children }) => (
 );
 
 // One timeline row; roles with `points` expand to show them.
-const Role = ({ x, i, open, onToggle }) => (
-  <li data-reveal className={open ? "open" : undefined}>
+const Role = ({ x, i, open, onOpenChange }) => (
+  <li data-reveal>
     <span className="when">
       {x.when}
       <span className="place">{x.place}</span>
     </span>
-    <div>
+    <Collapsible.Root open={open} onOpenChange={onOpenChange}>
       <h3>{x.role}, {x.org}</h3>
       <p>{x.note}</p>
       {x.points && (
         <>
-          <button
-            className="role-toggle"
-            aria-expanded={open}
-            aria-controls={`role-${i}`}
-            aria-label={`${open ? "Hide" : "Show"} details for ${x.org}`}
-            onClick={onToggle}
-          >
-            {open ? "Hide details" : "Show details"}
-          </button>
-          <div className="points" id={`role-${i}`}>
+          <Collapsible.Trigger asChild>
+            <button
+              className="role-toggle"
+              aria-label={`${open ? "Hide" : "Show"} details for ${x.org}`}
+            >
+              {open ? "Hide details" : "Show details"}
+            </button>
+          </Collapsible.Trigger>
+          <Collapsible.Content forceMount className="points">
             <ul>
               {x.points.map((pt) => <li key={pt}>{pt}</li>)}
             </ul>
-          </div>
+          </Collapsible.Content>
         </>
       )}
-    </div>
+    </Collapsible.Root>
   </li>
 );
 
@@ -91,10 +91,11 @@ function useScrollEffects(setActive) {
 export default function App() {
   const [active, setActive] = useState(null);
   const [openRoles, setOpenRoles] = useState(() => new Set([0, 1])); // most recent two start open
-  const toggleRole = (i) =>
+  // set (not toggle) from Radix's requested state
+  const setRoleOpen = (i, open) =>
     setOpenRoles((prev) => {
       const next = new Set(prev);
-      next.has(i) ? next.delete(i) : next.add(i);
+      open ? next.add(i) : next.delete(i);
       return next;
     });
   useScrollEffects(setActive);
@@ -199,7 +200,7 @@ export default function App() {
           <h2 id="exp-h" data-reveal>Experience</h2>
           <ol className="timeline">
             {experience.map((x, i) => (
-              <Role key={x.org + x.when} x={x} i={i} open={openRoles.has(i)} onToggle={() => toggleRole(i)} />
+              <Role key={x.org + x.when} x={x} i={i} open={openRoles.has(i)} onOpenChange={(o) => setRoleOpen(i, o)} />
             ))}
             <Role x={education} i={experience.length} />
           </ol>

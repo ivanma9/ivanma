@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { experience, links } from "./data.js";
 import { repoNames, impact, quality } from "./statsData.js";
 import stats from "./stats.json";
@@ -106,7 +107,6 @@ const Tiles = ({ items, className = "" }) => (
 
 function Leaderboard() {
   const [{ cat, year }, setState] = useState(readHash);
-  const tabRefs = useRef([]);
 
   useEffect(() => {
     const h = `#${cat}${cat === "commits" && year !== "all" ? `/${year}` : ""}`;
@@ -120,15 +120,6 @@ function Leaderboard() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const onKey = (e, i) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!d && e.key !== "Home" && e.key !== "End") return;
-    e.preventDefault();
-    const j = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (i + d + tabs.length) % tabs.length;
-    setState((s) => ({ ...s, cat: tabs[j][0] }));
-    tabRefs.current[j]?.focus();
-  };
-
   const board = buildBoard(cat, year);
   const rows = rank(board.rows);
   const top = rows[0]?.val || 1;
@@ -136,19 +127,13 @@ function Leaderboard() {
   return (
     <section className="section leaders" id="leaders" aria-labelledby="leaders-h">
       <h2 id="leaders-h" data-reveal>Leaderboards</h2>
+      <Tabs.Root value={cat} onValueChange={(c) => setState((s) => ({ ...s, cat: c }))}>
       <div className="board-controls">
-        <div className="board-tabs" role="tablist" aria-label="Leaderboard">
-          {tabs.map(([id, label], i) => (
-            <button
-              key={id} ref={(el) => (tabRefs.current[i] = el)} type="button" role="tab" className="board-tab"
-              id={`tab-${id}`} aria-selected={cat === id} aria-controls="board-panel"
-              tabIndex={cat === id ? 0 : -1}
-              onClick={() => setState((s) => ({ ...s, cat: id }))} onKeyDown={(e) => onKey(e, i)}
-            >
-              {label}
-            </button>
+        <Tabs.List className="board-tabs" aria-label="Leaderboard">
+          {tabs.map(([id, label]) => (
+            <Tabs.Trigger key={id} value={id} className="board-tab">{label}</Tabs.Trigger>
           ))}
-        </div>
+        </Tabs.List>
         {cat === "commits" && (
           <label className="board-filter">
             Started in{" "}
@@ -159,7 +144,7 @@ function Leaderboard() {
           </label>
         )}
       </div>
-      <div id="board-panel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${cat}`}>
+      <Tabs.Content value={cat}>
         <div className="board-card">
         <table className="board">
           <caption className="sr-only">{board.caption}</caption>
@@ -188,7 +173,8 @@ function Leaderboard() {
         </table>
         </div>
         <p className="board-note">{board.note}</p>
-      </div>
+      </Tabs.Content>
+      </Tabs.Root>
     </section>
   );
 }
