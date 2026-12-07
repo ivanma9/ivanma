@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { projects, more, earlier, experience, education, skills, links } from "./data.js";
+import { showpiece, architecture } from "./architecture.js";
+import Exploded from "./Exploded.jsx";
 import portrait from "./assets/portrait.jpg";
 
 const sections = [
@@ -97,6 +99,13 @@ export default function App() {
       next.has(i) ? next.delete(i) : next.add(i);
       return next;
     });
+  const [openBuilds, setOpenBuilds] = useState(() => new Set());
+  const toggleBuild = (id) =>
+    setOpenBuilds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
   useScrollEffects(setActive);
 
   return (
@@ -137,6 +146,17 @@ export default function App() {
           </p>
         </section>
 
+        <section className="section anatomy" aria-labelledby="anatomy-h">
+          <h2 id="anatomy-h" data-reveal>How an answer gets made</h2>
+          <p className="intro">
+            The freight portal, the label verifier and LegacyLens read different things, but each
+            answer passes through the same five layers.
+          </p>
+          <div data-reveal>
+            <Exploded layers={showpiece} size="lg" label="Layers of an answer, top to bottom" />
+          </div>
+        </section>
+
         <section id="work" className="section" aria-labelledby="work-h">
           <h2 id="work-h" data-reveal>Selected work</h2>
           <ul className="projects">
@@ -155,6 +175,29 @@ export default function App() {
                       {p.code && <Ext href={p.code}>Read the code</Ext>}
                       {p.extra && <Ext href={p.extra.href}>{p.extra.label}</Ext>}
                     </p>
+                  )}
+                  {architecture[p.id] && (
+                    <>
+                      <button
+                        className="build-toggle"
+                        aria-expanded={openBuilds.has(p.id)}
+                        aria-controls={`build-${p.id}`}
+                        aria-label={`${openBuilds.has(p.id) ? "Hide" : "See"} how ${p.name} is built`}
+                        onClick={() => toggleBuild(p.id)}
+                      >
+                        {openBuilds.has(p.id) ? "Hide how it's built" : "See how it's built"}
+                      </button>
+                      <div id={`build-${p.id}`} className={`build${openBuilds.has(p.id) ? " open" : ""}`}>
+                        <div className="build-in">
+                          <Exploded
+                            layers={architecture[p.id]}
+                            size="sm"
+                            open={openBuilds.has(p.id)}
+                            label={`${p.name} layers, top to bottom`}
+                          />
+                        </div>
+                      </div>
+                    </>
                   )}
                 </div>
               </li>
